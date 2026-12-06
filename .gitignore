@@ -1,0 +1,6 @@
+# Third-party binaries and local driver setup logs
+tools/
+*.log
+.DS_Store
+Thumbs.db
+node_modules/

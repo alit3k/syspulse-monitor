@@ -1,0 +1,33 @@
+{
+  "name": "syspulse-monitor",
+  "version": "1.0.0",
+  "description": "Zero-dependency modern Windows hardware monitor for CPU temp, CPU usage, GPU, RAM usage, free memory, SSD temp, and fan RPM/speed control.",
+  "type": "module",
+  "main": "server.mjs",
+  "license": "MIT",
+  "homepage": "https://github.com/alit3k/syspulse-monitor#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/alit3k/syspulse-monitor.git"
+  },
+  "bugs": {
+    "url": "https://github.com/alit3k/syspulse-monitor/issues"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "windows",
+    "hardware-monitor",
+    "cpu-temperature",
+    "gpu-monitor",
+    "ram-usage",
+    "ssd-temperature",
+    "fan-control",
+    "telemetry",
+    "dashboard"
+  ],
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}

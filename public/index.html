@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SysPulse | Real-Time Hardware Monitor</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='100%25' stop-color='%236366f1'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='%230b1220'/%3E%3Cpath d='M5 17h5l3-8 5 14 3-6h6' fill='none' stroke='url(%23g)' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="glow glow-1"></div>
+    <div class="glow glow-2"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand-group">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none">
+            <path d="M3 15h4.5l3-8 4.5 14 3-6H25" stroke="url(#logoGrad)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+            <defs>
+              <linearGradient id="logoGrad" x1="3" y1="7" x2="25" y2="21" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#38bdf8" />
+                <stop offset="1" stop-color="#818cf8" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1>SysPulse</h1>
+            <span class="live-pill" id="liveBadge">
+              <span class="pulse-dot"></span>
+              <span id="liveText">Live</span>
+            </span>
+          </div>
+          <p class="system-subtitle" id="systemSubtitle">Connecting to local sensors...</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <button class="pill-btn admin-pill" id="adminBadge" title="Sensor privilege status">
+          <span class="status-dot"></span>
+          <span id="adminBadgeText">Standard Mode</span>
+        </button>
+
+        <div class="segmented-control" role="group" aria-label="Refresh rate">
+          <button class="seg-btn active" data-rate="1000">1s</button>
+          <button class="seg-btn" data-rate="2000">2s</button>
+          <button class="seg-btn" data-rate="5000">5s</button>
+        </div>
+
+        <button class="icon-pill" id="unitToggle" title="Switch temperature unit">°C</button>
+        <button class="icon-pill" id="pauseBtn" title="Pause or resume live stream">Pause</button>
+        <button class="icon-pill" id="alertsBtn" title="Configure warning thresholds">Alerts</button>
+        <button class="icon-pill" id="themeToggle" title="Toggle dark or light mode" aria-label="Toggle theme">
+          <span id="themeIcon">Light</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Primary 6-Card Bento Grid -->
+    <main class="bento-grid">
+      <!-- 1. CPU Temperature -->
+      <section class="card metric-card" id="cardCpuTemp">
+        <div class="card-header">
+          <div>
+            <span class="card-kicker">THERMAL</span>
+            <h2>CPU Temperature</h2>
+          </div>
+          <span class="status-badge" id="cpuTempStatus">Reading</span>
+        </div>
+
+        <div class="gauge-row">
+          <div class="arc-gauge-wrap">
+            <svg class="arc-gauge" viewBox="0 0 180 112">
+              <path class="arc-track" d="M 20 96 A 70 70 0 0 1 160 96" />
+              <path class="arc-fill" id="cpuTempArc" d="M 20 96 A 70 70 0 0 1 160 96" />
+            </svg>
+            <div class="arc-center">
+              <div class="hero-value" id="cpuTempValue">--</div>
+              <div class="hero-unit" id="cpuTempUnit">°C</div>
+            </div>
+          </div>
+
+          <div class="mini-stats-col">
+            <div class="mini-stat">
+              <span class="mini-label">Min</span>
+              <span class="mini-val" id="cpuTempMin">--</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-label">Avg</span>
+              <span class="mini-val" id="cpuTempAvg">--</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-label">Max</span>
+              <span class="mini-val" id="cpuTempMax">--</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sparkline-wrap">
+          <canvas id="sparkCpuTemp" width="320" height="44"></canvas>
+        </div>
+
+        <div class="card-footer">
+          <span class="meta-text" id="cpuTempSource">Source: Detecting...</span>
+          <span class="meta-text" id="cpuTempZone">--</span>
+        </div>
+      </section>
+
+      <!-- 2. CPU Usage -->
+      <section class="card metric-card" id="cardCpuUsage">
+        <div class="card-header">
+          <div>
+            <span class="card-kicker">PROCESSOR</span>
+            <h2>CPU Usage</h2>
+          </div>
+          <span class="status-badge neutral" id="cpuClockBadge">-- GHz</span>
+        </div>
+
+        <div class="ring-layout">
+          <div class="ring-wrap">
+            <svg class="ring-svg" viewBox="0 0 120 120">
+              <circle class="ring-track" cx="60" cy="60" r="48" />
+              <circle class="ring-fill accent-cyan" id="cpuUsageRing" cx="60" cy="60" r="48" />
+            </svg>
+            <div class="ring-center">
+              <span class="hero-value sm" id="cpuUsageValue">--</span>
+              <span class="hero-unit">%</span>
+            </div>
+          </div>
+
+          <div class="core-bars-panel">
+            <div class="panel-label">Logical Cores</div>
+            <div class="core-bars" id="cpuCoreBars"></div>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <span class="meta-text truncate" id="cpuModelName">Detecting CPU...</span>
+          <span class="meta-text" id="cpuCoreCount">-- cores</span>
+        </div>
+      </section>
+
+      <!-- 3. GPU Monitor -->
+      <section class="card metric-card" id="cardGpu">
+        <div class="card-header">
+          <div>
+            <span class="card-kicker">GRAPHICS</span>
+            <h2>GPU Telemetry</h2>
+          </div>
+          <span class="status-badge neutral" id="gpuPstateBadge">--</span>
+        </div>
+
+        <div class="ring-layout">
+          <div class="ring-wrap">
+            <svg class="ring-svg" viewBox="0 0 120 120">
+              <circle class="ring-track" cx="60" cy="60" r="48" />
+              <circle class="ring-fill accent-violet" id="gpuUsageRing" cx="60" cy="60" r="48" />
+            </svg>
+            <div class="ring-center">
+              <span class="hero-value sm" id="gpuUsageValue">--</span>
+              <span class="hero-unit">%</span>
+            </div>
+          </div>
+
+          <div class="gpu-details">
+            <div class="detail-row">
+              <span class="detail-label">GPU Temp</span>
+              <span class="detail-value" id="gpuTempValue">--</span>
+            </div>
+            <div class="detail-row">
+              <span class="detail-label">VRAM Used</span>
+              <span class="detail-value" id="gpuVramText">-- / -- MiB</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill violet" id="gpuVramBar" style="width: 0%"></div>
+            </div>
+            <div class="secondary-gpus" id="secondaryGpus"></div>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <span class="meta-text truncate" id="gpuModelName">Detecting GPU...</span>
+          <span class="meta-text" id="gpuSource">--</span>
+        </div>
+      </section>
+
+      <!-- 4. RAM Usage -->
+      <section class="card metric-card" id="cardRamUsage">
+        <div class="card-header">
+          <div>
+            <span class="card-kicker">MEMORY LOAD</span>
+            <h2>RAM Usage</h2>
+          </div>
+          <span class="status-badge neutral" id="ramSpecBadge">-- MHz</span>
+        </div>
+
+        <div class="ring-layout">
+          <div class="ring-wrap">
+            <svg class="ring-svg" viewBox="0 0 120 120">
+              <circle class="ring-track" cx="60" cy="60" r="48" />
+              <circle class="ring-fill accent-amber" id="ramUsageRing" cx="60" cy="60" r="48" />
+            </svg>
+            <div class="ring-center">
+              <span class="hero-value sm" id="ramUsagePct">--</span>
+              <span class="hero-unit">%</span>
+            </div>
+          </div>
+
+          <div class="ram-details">
+            <div class="big-ratio">
+              <span id="ramUsedGb">--</span>
+              <span class="ratio-sep">/</span>
+              <span class="ratio-total" id="ramTotalGb">-- GB</span>
+            </div>
+            <div class="detail-sub">In use right now</div>
+            <div class="progress-track tall">
+              <div class="progress-fill amber" id="ramUsageBar" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sparkline-wrap">
+          <canvas id="sparkRamUsage" width="320" height="44"></canvas>
+        </div>
+
+        <div class="card-footer">
+          <span class="meta-text" id="ramSlotsText">Physical memory</span>
+          <span class="meta-text" id="ramUsedMb">-- MB used</span>
+        </div>
+      </section>
+
+      <!-- 5. Memory Free -->
+      <section class="card metric-card" id="cardMemFree">
+        <div class="card-header">
+          <div>
+            <span class="card-kicker">HEADROOM</span>
+            <h2>Memory Free</h2>
+          </div>
+          <span class="status-badge good" id="memFreePctBadge">--% free</span>
+        </div>
+
+        <div class="free-mem-hero">
+          <div>
+            <div class="hero-value xl accent-text-emerald" id="memFreeGb">--</div>
+            <div class="free-mem-sub" id="memFreeMb">-- MB available</div>
+          </div>
+
+          <div class="ring-wrap compact">
+            <svg class="ring-svg" viewBox="0 0 120 120">
+              <circle class="ring-track" cx="60" cy="60" r="48" />
+              <circle class="ring-fill accent-emerald" id="memFreeRing" cx="60" cy="60" r="48" />
+            </svg>
+            <div class="ring-center">
+              <span class="hero-value xs" id="memFreeRingPct">--%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="split-pills">
+          <div class="split-pill">
+            <span class="dot emerald"></span>
+            <span class="split-label">Available</span>
+            <strong id="memFreePill">-- GB</strong>
+          </div>
+          <div class="split-pill">
+            <span class="dot amber"></span>
+            <span class="split-label">Allocated</span>
+            <strong id="memUsedPill">-- GB</strong>
+          </div>
+        </div>
+
+        <div class="sparkline-wrap">
+          <canvas id="sparkMemFree" width="320" height="44"></canvas>
+        </div>
+
+        <div class="card-footer">
+          <span class="meta-text">Instant OS memory headroom</span>
+          <span class="meta-text" id="memTotalFooter">Total -- GB</span>
+        </div>
+      </section>
+
+      <!-- 6. SSD Temperature & Storage -->
+      <section class="card metric-card" id="cardSsd">
+        <div class="card-header">
+          <div>
+            <span class="card-kicker">STORAGE THERMAL</span>
+            <h2>SSD Temperature</h2>
+          </div>
+          <span class="status-badge" id="ssdStatusBadge">Checking</span>
+        </div>
+
+        <div class="gauge-row">
+          <div class="arc-gauge-wrap">
+            <svg class="arc-gauge" viewBox="0 0 180 112">
+              <path class="arc-track" d="M 20 96 A 70 70 0 0 1 160 96" />
+              <path class="arc-fill" id="ssdTempArc" d="M 20 96 A 70 70 0 0 1 160 96" />
+            </svg>
+            <div class="arc-center">
+              <div class="hero-value" id="ssdTempValue">--</div>
+              <div class="hero-unit" id="ssdTempUnit">°C</div>
+            </div>
+          </div>
+
+          <div class="mini-stats-col">
+            <div class="mini-stat">
+              <span class="mini-label">Active</span>
+              <span class="mini-val" id="ssdActivePct">0%</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-label">Read</span>
+              <span class="mini-val" id="ssdReadMbps">0 MB/s</span>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-label">Write</span>
+              <span class="mini-val" id="ssdWriteMbps">0 MB/s</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ssd-hint hidden" id="ssdAdminHint">
+          <span>Windows restricts SMART SSD temperature in Standard mode.</span>
+          <button class="text-btn" id="openAdminHelp">How to enable</button>
+        </div>
+
+        <div class="volume-list" id="volumeList"></div>
+
+        <div class="card-footer">
+          <span class="meta-text truncate" id="ssdModelName">Detecting drive...</span>
+          <span class="meta-text" id="ssdTempSource">--</span>
+        </div>
+      </section>
+    </main>
+
+    <!-- Fan RPM & Speed Control -->
+    <section class="card fan-card" id="cardFan">
+      <div class="card-header">
+        <div>
+          <span class="card-kicker">COOLING & FAN CONTROL</span>
+          <h2>Fan RPM & Speed Control</h2>
+        </div>
+        <div class="fan-header-right">
+          <span class="status-badge" id="fanModeBadge">Checking</span>
+          <span class="meta-text" id="fanDeviceTag">Detecting board...</span>
+        </div>
+      </div>
+
+      <div class="fan-grid">
+        <!-- Live Fan RPM Readout -->
+        <div class="fan-telemetry">
+          <div class="fan-spinner-housing">
+            <svg class="fan-blade-svg" id="fanBladeSvg" viewBox="0 0 64 64" fill="none">
+              <circle cx="32" cy="32" r="29" stroke="currentColor" stroke-opacity="0.16" stroke-width="2" />
+              <g class="fan-blades">
+                <path d="M32 32 C28 21, 18 12, 24 8 C31 4, 40 16, 35 28 Z" fill="currentColor" />
+                <path d="M32 32 C43 28, 52 18, 56 24 C60 31, 48 40, 36 35 Z" fill="currentColor" />
+                <path d="M32 32 C36 43, 46 52, 40 56 C33 60, 24 48, 29 36 Z" fill="currentColor" />
+                <path d="M32 32 C21 36, 12 46, 8 40 C4 33, 16 24, 28 29 Z" fill="currentColor" />
+              </g>
+              <circle cx="32" cy="32" r="6" fill="var(--bg-canvas)" stroke="currentColor" stroke-width="2.5" />
+            </svg>
+          </div>
+
+          <div class="fan-readout">
+            <div class="fan-rpm-row">
+              <span class="hero-value" id="fanRpmValue">--</span>
+              <span class="hero-unit">RPM</span>
+            </div>
+            <div class="fan-sub-row">
+              <span class="fan-duty-pill" id="fanPctBadge">Duty: --%</span>
+              <span class="meta-text" id="fanBackendText">Source: Detecting...</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Fan Speed Controls -->
+        <div class="fan-controls-panel">
+          <div class="fan-controls-top">
+            <div class="segmented-control" role="group" aria-label="Fan control mode">
+              <button class="seg-btn active" id="fanAutoBtn" data-fan-mode="auto">Auto (BIOS)</button>
+              <button class="seg-btn" id="fanManualBtn" data-fan-mode="manual">Manual</button>
+              <button class="seg-btn" id="fanBoostBtn" data-fan-mode="boost">Max Boost</button>
+            </div>
+
+            <div class="cooling-policy-group">
+              <span class="mini-label">Windows Policy:</span>
+              <div class="segmented-control" role="group" aria-label="Windows cooling policy">
+                <button class="seg-btn active" id="policyActiveBtn" data-policy="active">Active</button>
+                <button class="seg-btn" id="policyPassiveBtn" data-policy="passive">Passive Quiet</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="fan-slider-row">
+            <label class="slider-label" for="fanSpeedSlider">Target Speed</label>
+            <input type="range" id="fanSpeedSlider" min="0" max="100" step="5" value="55" />
+            <span class="slider-val" id="fanSliderVal">55%</span>
+            <button class="btn-primary btn-sm" id="applyFanBtn">Apply</button>
+          </div>
+
+          <div class="fan-presets-row">
+            <div class="preset-chips">
+              <button class="preset-chip" data-speed="30">Quiet 30%</button>
+              <button class="preset-chip" data-speed="55">Balanced 55%</button>
+              <button class="preset-chip" data-speed="80">Perf 80%</button>
+              <button class="preset-chip" data-speed="100">Max 100%</button>
+            </div>
+            <span class="fan-feedback" id="fanFeedback"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="ssd-hint hidden" id="fanDriverHint">
+        <span id="fanDriverHintText">Direct EC fan RPM and PWM speed control require NoteBook FanControl (NBFC) or LibreHardwareMonitor.</span>
+        <button class="text-btn" id="openFanHelp">Setup guide</button>
+      </div>
+    </section>
+
+    <!-- Live Multi-Metric Timeline -->
+    <section class="card chart-card">
+      <div class="chart-header">
+        <div>
+          <span class="card-kicker">REAL-TIME HISTORY</span>
+          <h2>Telemetry Timeline</h2>
+        </div>
+
+        <div class="series-toggles" id="seriesToggles">
+          <button class="series-pill active" data-series="cpuTemp">
+            <span class="swatch" style="background:#f43f5e"></span>CPU Temp
+          </button>
+          <button class="series-pill active" data-series="cpuUsage">
+            <span class="swatch" style="background:#38bdf8"></span>CPU %
+          </button>
+          <button class="series-pill active" data-series="gpuUsage">
+            <span class="swatch" style="background:#a78bfa"></span>GPU %
+          </button>
+          <button class="series-pill active" data-series="ramUsage">
+            <span class="swatch" style="background:#f59e0b"></span>RAM %
+          </button>
+          <button class="series-pill active" data-series="ssdTemp">
+            <span class="swatch" style="background:#10b981"></span>SSD Temp
+          </button>
+        </div>
+      </div>
+
+      <div class="chart-canvas-wrap" id="timelineWrap">
+        <canvas id="timelineCanvas"></canvas>
+        <div class="chart-tooltip hidden" id="chartTooltip"></div>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <span id="footerUptime">System uptime: --</span>
+      <span>SysPulse Local Telemetry · 127.0.0.1</span>
+    </footer>
+  </div>
+
+  <!-- Alerts Modal -->
+  <div class="modal-backdrop hidden" id="alertsModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Warning Thresholds</h3>
+        <button class="close-btn" id="closeAlertsModal" aria-label="Close">x</button>
+      </div>
+      <p class="modal-desc">Highlight metric cards when live readings rise above these limits.</p>
+      <div class="threshold-grid">
+        <label class="field">
+          <span>CPU Temp Alert (°C)</span>
+          <input type="number" id="thCpuTemp" min="40" max="105" value="80" />
+        </label>
+        <label class="field">
+          <span>RAM Usage Alert (%)</span>
+          <input type="number" id="thRamUsage" min="50" max="99" value="85" />
+        </label>
+        <label class="field">
+          <span>SSD Temp Alert (°C)</span>
+          <input type="number" id="thSsdTemp" min="35" max="90" value="60" />
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-secondary" id="resetAlertsBtn">Reset Defaults</button>
+        <button class="btn-primary" id="saveAlertsBtn">Save Thresholds</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Help Modal -->
+  <div class="modal-backdrop hidden" id="adminModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Enable Full SSD SMART Sensors</h3>
+        <button class="close-btn" id="closeAdminModal" aria-label="Close">x</button>
+      </div>
+      <p class="modal-desc">
+        Windows protects low-level SATA and NVMe SMART temperature registers behind Administrator privileges.
+      </p>
+      <div class="help-steps">
+        <div class="help-step">
+          <span class="step-num">1</span>
+          <div>Close this server window if it is running in Standard Mode.</div>
+        </div>
+        <div class="help-step">
+          <span class="step-num">2</span>
+          <div>Double-click <code>start-admin.bat</code> in the project folder and accept the Windows UAC prompt.</div>
+        </div>
+        <div class="help-step">
+          <span class="step-num">3</span>
+          <div>SysPulse automatically reads <code>MSFT_StorageReliabilityCounter</code>, ATA SMART Attribute 194, and LibreHardwareMonitor WMI sensors if running.</div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-primary" id="okAdminModal">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fan EC Setup Modal -->
+  <div class="modal-backdrop hidden" id="fanModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Unlock Laptop Fan RPM & Control</h3>
+        <button class="close-btn" id="closeFanModal" aria-label="Close">x</button>
+      </div>
+      <p class="modal-desc">
+        Many laptops store fan RPM and PWM registers inside the motherboard Embedded Controller (EC), which Windows blocks without a signed kernel driver.
+      </p>
+      <div class="help-steps">
+        <div class="help-step">
+          <span class="step-num">1</span>
+          <div><strong>For Fan Speed Control:</strong> Run <code>install-fan-drivers.bat</code> or install <code>NoteBook FanControl (NBFC)</code> and choose a matching laptop profile. SysPulse connects to <code>nbfc.exe</code> automatically.</div>
+        </div>
+        <div class="help-step">
+          <span class="step-num">2</span>
+          <div><strong>For Live Fan RPM Reading:</strong> Run <code>LibreHardwareMonitor</code> as Administrator in the background. SysPulse automatically reads its WMI fan RPM sensors.</div>
+        </div>
+        <div class="help-step">
+          <span class="step-num">3</span>
+          <div><strong>Available Right Now:</strong> Use the <code>Windows Policy</code> switch (<code>Active</code> vs <code>Passive Quiet</code>) to control whether Windows ramps the fan up first or lowers CPU clocks first.</div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-primary" id="okFanModal">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
